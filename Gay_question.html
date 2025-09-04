@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Intuition Test</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #2a2a2a;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    .quiz-container {
+      background: #3a3a3a;
+      padding: 40px;
+      border-radius: 12px;
+      max-width: 600px;
+      width: 90%;
+      margin: 100px auto;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      position: relative;
+      transition: transform 0.3s ease;
+      z-index: 10;
+    }
+
+    .question {
+      font-size: 1.5em;
+      margin-bottom: 20px;
+      min-height: 60px;
+    }
+
+    .score {
+      font-size: 1em;
+      margin-bottom: 10px;
+      color: #a8ffce;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .option-btn {
+      padding: 15px;
+      font-size: 1em;
+      border: none;
+      border-radius: 8px;
+      background-color: #555;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    .option-btn:hover {
+      background-color: #666;
+      transform: scale(1.02);
+    }
+
+    .correct { background-color: #4caf50 !important; }
+    .wrong { background-color: #f44336 !important; }
+    .hidden { display: none; }
+
+    .result {
+      font-size: 1.8em;
+      color: #4caf50;
+      margin-top: 20px;
+    }
+
+    #indicator {
+      margin-top: 20px;
+      font-size: 1.2em;
+      height: 24px;
+    }
+
+    .cheer-msg {
+      position: absolute;
+      left: 10%;
+      animation: fall 3s linear;
+      color: red;
+      font-size: 1.2em;
+      z-index: 5;
+    }
+
+    @keyframes fall {
+      from { top: -20px; }
+      to { top: 100%; opacity: 0; }
+    }
+
+    .cat {
+      position: absolute;
+      font-size: 60px;
+      animation: catFall 4s linear;
+      z-index: 3;
+    }
+
+    @keyframes catFall {
+      0% { top: -50px; transform: rotate(0deg); }
+      100% { top: 100%; transform: rotate(720deg); opacity: 0; }
+    }
+
+    .dog {
+      position: absolute;
+      left: -200px;
+      bottom: 30px;
+      font-size: 100px;
+      animation: dogRun 10s linear infinite;
+      z-index: 4;
+    }
+
+    @keyframes dogRun {
+      0% { left: -200px; }
+      100% { left: 100vw; }
+    }
+
+    .zoom {
+      transform: scale(1.1);
+    }
+
+    .hurry-popup {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255,0,0,0.9);
+      color: white;
+      font-size: 2em;
+      padding: 20px 40px;
+      border-radius: 15px;
+      z-index: 999;
+      animation: popFlash 1s ease infinite alternate;
+    }
+
+    @keyframes popFlash {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to { transform: translate(-50%, -50%) scale(1.1); }
+    }
+
+    .scary-emoji {
+      position: absolute;
+      font-size: 80px;
+      left: -100px;
+      top: 60%;
+      z-index: 8;
+    }
+
+    .won-popup {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.5em;
+      color: #0ff;
+      background: #111;
+      padding: 30px 50px;
+      border: 5px solid #0ff;
+      border-radius: 20px;
+      box-shadow: 0 0 20px #0ff;
+      z-index: 999;
+    }
+
+    .again-btn {
+      margin-top: 30px;
+      padding: 10px 20px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container" id="quizBox">
+    <div class="score" id="scoreBoard">Score: 0 🎉</div>
+    <div id="question" class="question">Loading question...</div>
+    <div id="options" class="options"></div>
+    <div id="indicator"></div>
+    <div id="result" class="result hidden"></div>
+    <button class="again-btn hidden" id="againBtn">Try Mental Health Intuition Test</button>
+  </div>
+
+  <audio id="correctSound" src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_9b50d03a45.mp3?filename=success-1-6297.mp3"></audio>
+  <audio id="wrongSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_876718eb12.mp3?filename=error-126627.mp3"></audio>
+
+  <script>
+    const fullQuestionBank = [
+      { question: "Which color feels peaceful?", options: ["Blue", "Red", "Green", "Orange"], answer: 0 },
+      { question: "Which animal do you trust most?", options: ["Wolf", "Dog", "Fox", "Cat"], answer: 1 },
+      { question: "Pick the most 'hopeful' word.", options: ["Chance", "Risk", "Hope", "Desire"], answer: 2 },
+      { question: "Which shape feels calm?", options: ["Triangle", "Circle", "Square", "Line"], answer: 1 },
+      { question: "Which direction feels right?", options: ["North", "East", "South", "West"], answer: 3 },
+      { question: "Pick a gentle word.", options: ["Whisper", "Shout", "Echo", "Roar"], answer: 0 },
+      { question: "Which sound feels positive?", options: ["Laugh", "Scream", "Whistle", "Grunt"], answer: 0 },
+      { question: "Which light is comforting?", options: ["Neon", "Candle", "Laser", "Strobe"], answer: 1 },
+      { question: "Pick a soft texture.", options: ["Silk", "Rock", "Wool", "Paper"], answer: 0 },
+      { question: "Best time of day?", options: ["Dawn", "Noon", "Dusk", "Midnight"], answer: 0 }
+    ];
+
+    const mentalHealthQuestions = [
+      { question: "Which word feels healing?", options: ["Rest", "Push", "Panic", "Hide"], answer: 0 },
+      { question: "Which is more peaceful?", options: ["Support", "Solo", "Silence", "Scream"], answer: 0 },
+      { question: "What helps in stress?", options: ["Breathe", "Run", "Explode", "Ignore"], answer: 0 },
+      { question: "Which color feels safe?", options: ["Grey", "Blue", "Red", "Yellow"], answer: 1 },
+      { question: "Best self-care?", options: ["Sleep", "Work", "Shut off", "Play"], answer: 0 },
+      { question: "Which sound calms?", options: ["Rain", "Fire", "Bell", "Drill"], answer: 0 },
+      { question: "Pick a gentle image:", options: ["Ocean", "Storm", "Crowd", "Mountain"], answer: 0 },
+      { question: "What's more relaxing?", options: ["Tea", "Energy drink", "Cola", "Soda"], answer: 0 },
+      { question: "Choose a feeling:", options: ["Loved", "Rushed", "Alone", "Angry"], answer: 0 },
+      { question: "Best vibe?", options: ["Nature", "City", "Crowd", "Race"], answer: 0 },
+    ];
+
+    const quizBox = document.getElementById("quizBox");
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const indicatorEl = document.getElementById("indicator");
+    const resultEl = document.getElementById("result");
+    const scoreBoard = document.getElementById("scoreBoard");
+    const againBtn = document.getElementById("againBtn");
+    const correctSound = document.getElementById("correctSound");
+    const wrongSound = document.getElementById("wrongSound");
+
+    let questions = [], currentQuestion = 0, score = 0, idleTimer = 0, hurryInterval;
+    let isMentalMode = false;
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function startQuiz(bank = fullQuestionBank) {
+      questions = shuffle([...bank]).slice(0, 10);
+      currentQuestion = 0;
+      score = 0;
+      updateScoreDisplay();
+      loadQuestion();
+      againBtn.classList.add("hidden");
+    }
+
+    function updateScoreDisplay() {
+      scoreBoard.textContent = `Score: ${score} 🎉`;
+    }
+
+    function loadQuestion() {
+      idleTimer = 0;
+      const q = questions[currentQuestion];
+      questionEl.textContent = q.question;
+      optionsEl.innerHTML = "";
+      indicatorEl.textContent = "";
+      q.options.forEach((opt, index) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => handleAnswer(index, btn);
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIndex, button) {
+      const q = questions[currentQuestion];
+      const buttons = document.querySelectorAll(".option-btn");
+      buttons.forEach(btn => btn.disabled = true);
+      if (selectedIndex === q.answer) {
+        button.classList.add("correct");
+        indicatorEl.textContent = "✅ Correct!";
+        correctSound.play();
+        score++;
+        updateScoreDisplay();
+      } else {
+        button.classList.add("wrong");
+        buttons[q.answer].classList.add("correct");
+        indicatorEl.textContent = `❌ Correct: ${q.options[q.answer]}`;
+        wrongSound.play();
+      }
+      setTimeout(nextQuestion, 1200);
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionEl.classList.add("hidden");
+      optionsEl.classList.add("hidden");
+      indicatorEl.classList.add("hidden");
+      resultEl.classList.remove("hidden");
+      resultEl.innerHTML = `✅ Final Score: <strong>${score} / ${questions.length}</strong>`;
+      againBtn.classList.remove("hidden");
+      setTimeout(() => {
+        const pop = document.createElement("div");
+        pop.className = "won-popup";
+        pop.textContent = "🎉 CONGRATULATIONS YOU WON NOTHING 🎉";
+        document.body.appendChild(pop);
+      }, 1000);
+    }
+
+    againBtn.onclick = () => {
+      isMentalMode = true;
+      questionEl.classList.remove("hidden");
+      optionsEl.classList.remove("hidden");
+      indicatorEl.classList.remove("hidden");
+      resultEl.classList.add("hidden");
+      startQuiz(mentalHealthQuestions);
+    };
+
+    setInterval(() => {
+      const msg = document.createElement("div");
+      msg.className = "cheer-msg";
+      msg.textContent = ["You got this!", "Trust yourself!", "Focus!", "Stay calm!"][Math.floor(Math.random()*4)];
+      msg.style.left = Math.random() * 80 + "%";
+      document.body.appendChild(msg);
+      setTimeout(() => msg.remove(), 3000);
+    }, 2000);
+
+    setInterval(() => {
+      for (let i = 0; i < 20; i++) {
+        const cat = document.createElement("div");
+        cat.className = "cat";
+        cat.textContent = "🐱";
+        cat.style.left = Math.random() * 100 + "vw";
+        cat.style.fontSize = Math.random() * 40 + 60 + "px";
+        document.body.appendChild(cat);
+        setTimeout(() => cat.remove(), 4000);
+      }
+    }, 4000);
+
+    setInterval(() => {
+      if (Math.random() < 0.3) {
+        quizBox.classList.toggle("zoom");
+        setTimeout(() => quizBox.classList.remove("zoom"), 500);
+      }
+    }, 3000);
+
+    const dog = document.createElement("div");
+    dog.className = "dog";
+    dog.textContent = "🐶";
+    document.body.appendChild(dog);
+
+    setInterval(() => {
+      const scary = document.createElement("div");
+      scary.className = "scary-emoji";
+      scary.textContent = "😱";
+      document.body.appendChild(scary);
+      scary.animate([
+        { left: "-100px" }, { left: "100vw" }
+      ], { duration: 5000, easing: "ease-in-out" });
+      setTimeout(() => scary.remove(), 5000);
+    }, 3000);
+
+    setInterval(() => {
+      idleTimer += 10;
+      if (idleTimer >= 10) {
+        const hurry = document.createElement("div");
+        hurry.className = "hurry-popup";
+        hurry.textContent = "⏰ HURRY!";
+        document.body.appendChild(hurry);
+        setTimeout(() => hurry.remove(), 2500);
+      }
+    }, 10000);
+
+    startQuiz();
+  </script>
+</body>
+</html>
